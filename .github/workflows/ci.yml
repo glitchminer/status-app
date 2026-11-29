@@ -129,6 +129,25 @@ jobs:
           ci/build-image.sh --check "$NAME"
           docker push "$image"
 
+  # A skipped matrix does not report its expanded check names. Forks still
+  # need the Android check, but build jobs resolve their own images.
+  image-fork:
+    name: image (${{ matrix.platform }})
+    if: >-
+      github.repository == 'status-im/status-app' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name != github.repository &&
+      (github.event.action != 'labeled' || github.event.label.name == 'e2e-android')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      matrix:
+        platform: [android]
+    steps:
+      - name: Image publishing does not apply to forks
+        run: echo "Fork PRs do not publish images. The Android build job gets its own image when it runs." >> "$GITHUB_STEP_SUMMARY"
+
   ui-tests:
     name: ui-tests
     needs: [changes, image]
